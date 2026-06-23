@@ -351,6 +351,35 @@ function endGame(){
   }
 }
 
+// ===== 헷갈리는 오답 만들기 =====
+// 같은 동사의 다른 변화형(가장 헷갈림) + 철자가 비슷한 다른 동사를 섞어서 오답을 구성
+function strSimilarity(a, b){
+  a = a.toLowerCase(); b = b.toLowerCase();
+  let common = 0;
+  while(common < a.length && common < b.length && a[common] === b[common]) common++;
+  return common * 3 - Math.abs(a.length - b.length);
+}
+function buildDistractors(v, field, correctAns, allVerbs){
+  const [base, , past, pp] = v;
+  const sameVerbForms = shuffle([...new Set([base, past, pp])].filter(f => f.toLowerCase() !== correctAns.toLowerCase()));
+
+  let externalPool = allVerbs.filter(x => x !== v).map(x => ({base:x[0], past:x[2], pp:x[3]}[field]));
+  externalPool = [...new Set(externalPool)].filter(p => p.toLowerCase() !== correctAns.toLowerCase() && !sameVerbForms.includes(p));
+  externalPool.sort((a,b) => strSimilarity(b, correctAns) - strSimilarity(a, correctAns));
+  const similarTop = shuffle(externalPool.slice(0, 8));
+
+  let distractors = sameVerbForms.slice(0, 2);
+  for(const c of similarTop){
+    if(distractors.length >= 3) break;
+    if(!distractors.includes(c)) distractors.push(c);
+  }
+  if(distractors.length < 3){
+    const rest = shuffle(externalPool).filter(c => !distractors.includes(c));
+    distractors = distractors.concat(rest.slice(0, 3 - distractors.length));
+  }
+  return distractors.slice(0,3);
+}
+
 // ===== QUIZ / TIMEATTACK MODE =====
 function renderQuestion(){
   if(state.idx >= state.queue.length){ endGame(); return; }
@@ -362,10 +391,7 @@ function renderQuestion(){
   const fieldLabel = {base:'동사원형', past:'과거형', pp:'과거분사형'}[field];
   const correctAns = {base, past, pp}[field];
 
-  // build distractors from other verbs' same field
-  let pool = state.allVerbs.filter(x=>x!==v).map(x=> ({base:x[0],past:x[2],pp:x[3]}[field]));
-  pool = [...new Set(pool)].filter(p=>p!==correctAns);
-  const distractors = shuffle(pool).slice(0,3);
+  const distractors = buildDistractors(v, field, correctAns, state.allVerbs);
   const options = shuffle([correctAns, ...distractors]);
 
   const container = document.getElementById('quizContainer');
