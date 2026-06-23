@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "verb-3forms-game",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-p", "3502", "C:\\Users\\Com\\Desktop\\verb-3forms-game"],
+      "port": 3502
+    }
+  ]
+}

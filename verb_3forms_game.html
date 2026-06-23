@@ -321,23 +321,24 @@ function updateProgress(){
   document.getElementById('progressFill').style.width = `${(state.idx/total)*100}%`;
 }
 
-function endGame(){
+async function endGame(){
   clearInterval(state.timerInterval);
   document.getElementById('gameArea').style.display='none';
   const res = document.getElementById('resultArea');
   res.style.display='block';
   const total = state.mode==='match' ? state.allVerbs.length : state.allVerbs.length;
   document.getElementById('finalScore').textContent = `${state.score} / ${total}`;
-  if(window.saveGameScore){
-    const selectedParts = [...document.querySelectorAll('#partChips .chip.active:not(.red)')].map(c=>c.dataset.part).join(',');
-    window.saveGameScore({ mode: state.mode, parts: selectedParts, total, correct: state.score });
-  }
   let msg = '';
   const ratio = state.score/total;
   if(ratio===1) msg='완벽해요! 모든 동사를 외웠습니다 🎉';
   else if(ratio>=0.8) msg='훌륭해요! 거의 다 맞췄어요 👏';
   else if(ratio>=0.5) msg='좋아요! 틀린 단어를 한번 더 복습해보세요 📖';
   else msg='틀린 단어를 다시 한번 천천히 연습해봐요 💪';
+  if(window.saveGameScore){
+    const selectedParts = [...document.querySelectorAll('#partChips .chip.active:not(.red)')].map(c=>c.dataset.part).join(',');
+    const result = await window.saveGameScore({ mode: state.mode, parts: selectedParts, total, correct: state.score, wrongList: state.wrong });
+    if(result.saved) msg += ` (💎 +${result.pointsEarned}P 획득!)`;
+  }
   document.getElementById('finalMsg').textContent = msg;
 
   const wl = document.getElementById('wrongList');

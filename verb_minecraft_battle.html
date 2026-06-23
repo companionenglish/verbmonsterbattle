@@ -431,15 +431,17 @@ function spriteHit(el){
   setTimeout(()=>el.classList.remove('hit'),300);
 }
 
-function endGame(){
+async function endGame(){
   clearInterval(state.timerInterval);
   document.getElementById('gameArea').style.display='none';
   const res = document.getElementById('resultArea');
   res.style.display='block';
   const total = state.allVerbs.length;
   document.getElementById('finalScore').textContent = `${state.score} / ${total}`;
+  let pointsMsg = '';
   if(window.saveGameScore){
-    window.saveGameScore({ mode: state.mode, parts: 'monster-battle', total, correct: state.score });
+    const result = await window.saveGameScore({ mode: state.mode, parts: 'monster-battle', total, correct: state.score, wrongList: state.wrong });
+    if(result.saved) pointsMsg = ` (💎 +${result.pointsEarned}P 획득!)`;
   }
 
   const ratio = state.score/total;
@@ -463,7 +465,7 @@ function endGame(){
     loot = '🪨';
   }
   document.getElementById('resultTitle').textContent = title;
-  document.getElementById('finalMsg').textContent = msg + (state.maxCombo>=3 ? ` (최고 콤보 x${state.maxCombo}!)` : '');
+  document.getElementById('finalMsg').textContent = msg + (state.maxCombo>=3 ? ` (최고 콤보 x${state.maxCombo}!)` : '') + pointsMsg;
   document.getElementById('lootBox').textContent = loot;
 
   const wl = document.getElementById('wrongList');
