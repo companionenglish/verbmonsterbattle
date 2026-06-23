@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>COMPANION ENGLISH | 동사 3단변화 게임</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <style>
   :root{
     --navy:#1d4e89; --red:#e0483e; --light:#eaf2fb; --gray:#6b7785; --green:#2e9e5b; --bg:#f4f7fb;
@@ -326,6 +328,10 @@ function endGame(){
   res.style.display='block';
   const total = state.mode==='match' ? state.allVerbs.length : state.allVerbs.length;
   document.getElementById('finalScore').textContent = `${state.score} / ${total}`;
+  if(window.saveGameScore){
+    const selectedParts = [...document.querySelectorAll('#partChips .chip.active:not(.red)')].map(c=>c.dataset.part).join(',');
+    window.saveGameScore({ mode: state.mode, parts: selectedParts, total, correct: state.score });
+  }
   let msg = '';
   const ratio = state.score/total;
   if(ratio===1) msg='완벽해요! 모든 동사를 외웠습니다 🎉';
@@ -583,5 +589,6 @@ startGame = function(mode, verbs){
   else renderQuestion();
 };
 </script>
+<script src="auth.js"></script>
 </body>
 </html>

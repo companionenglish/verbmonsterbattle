@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>동사 몬스터 헌터 | COMPANION ENGLISH</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <style>
   *{box-sizing:border-box; image-rendering:pixelated;}
   body{
@@ -436,6 +438,9 @@ function endGame(){
   res.style.display='block';
   const total = state.allVerbs.length;
   document.getElementById('finalScore').textContent = `${state.score} / ${total}`;
+  if(window.saveGameScore){
+    window.saveGameScore({ mode: state.mode, parts: 'monster-battle', total, correct: state.score });
+  }
 
   const ratio = state.score/total;
   const monsterDefeated = state.monsterHp<=0;
@@ -631,5 +636,6 @@ function renderTyping(){
   [inBase,inPast,inPp].forEach(i=> i.onkeydown=(e)=>{ if(e.key==='Enter') submit(); });
 }
 </script>
+<script src="auth.js"></script>
 </body>
 </html>
