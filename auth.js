@@ -67,7 +67,7 @@
 
   function renderBar(){
     if(currentUser){
-      const nick = currentUser.user_metadata?.nickname || currentUser.email;
+      const nick = escapeHtml(currentUser.user_metadata?.nickname || currentUser.email);
       bar.innerHTML = `
         <span class="nick">👤 ${nick}</span>
         <button class="ghost" id="lbOpenBtn">🏆 순위표</button>
