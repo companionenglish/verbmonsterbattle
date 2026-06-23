@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>동사 몬스터 헌터 | COMPANION ENGLISH</title>
+<style>
+  *{box-sizing:border-box; image-rendering:pixelated;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Segoe UI","Malgun Gothic",sans-serif;
+    background:
+      linear-gradient(180deg,#7ec8f2 0%,#7ec8f2 55%, #5a9c3c 55%, #4c8a31 100%);
+    color:#fff;
+    overflow-x:hidden;
+  }
+  .pixel{font-family:"Consolas","Courier New",monospace; letter-spacing:.5px;}
+
+  /* clouds */
+  .cloud{position:fixed; background:#fff; opacity:.85; border-radius:6px; box-shadow:0 0 0 6px #fff; z-index:0;}
+
+  header{
+    text-align:center; padding:18px 10px 10px; position:relative; z-index:2;
+  }
+  header h1{
+    font-size:20px; margin:0; color:#fff;
+    text-shadow:3px 3px 0 #3a6e1f, -1px -1px 0 #214013, 1px -1px 0 #214013, -1px 1px 0 #214013, 1px 1px 0 #214013;
+  }
+  header p{font-size:11px; color:#eafce0; margin-top:8px;}
+
+  .wrap{max-width:880px; margin:0 auto; padding:14px 16px 40px; position:relative; z-index:2;}
+
+  .panel{
+    background:#c6c6c6;
+    border:4px solid #555;
+    box-shadow: inset 0 0 0 4px #8b8b8b, 0 6px 0 #3a3a3a, 0 10px 14px rgba(0,0,0,.35);
+    border-radius:4px;
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .panel h2{
+    font-size:13px; color:#2c2c2c; margin:0 0 12px;
+  }
+
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+  .chip{
+    font-size:11px; padding:10px 12px;
+    background:#7a7a7a; color:#fff; border:3px solid #4a4a4a;
+    box-shadow: inset -3px -3px 0 #3a3a3a, inset 3px 3px 0 #9c9c9c;
+    cursor:pointer; user-select:none;
+  }
+  .chip.active{
+    background:#3fa34d; border-color:#1f6e2b;
+    box-shadow: inset -3px -3px 0 #1f6e2b, inset 3px 3px 0 #5fd06f;
+  }
+  .chip.red{background:#c24a3a; border-color:#7a2618;}
+  .chip.red.active{
+    background:#e0483e; box-shadow: inset -3px -3px 0 #8a2c22, inset 3px 3px 0 #ff8a7a;
+  }
+
+  .mode-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px;}
+  .mode-card{
+    background:#8b8b8b; border:3px solid #4a4a4a;
+    box-shadow: inset -3px -3px 0 #3a3a3a, inset 3px 3px 0 #aeaeae;
+    padding:14px; text-align:center; cursor:pointer; color:#fff;
+  }
+  .mode-card.active{
+    background:#3a6ea5; border-color:#1c3c5c;
+    box-shadow: inset -3px -3px 0 #1c3c5c, inset 3px 3px 0 #6fa8e0;
+  }
+  .mode-card .icon{font-size:26px;}
+  .mode-card .name{font-size:11px; margin-top:8px; font-weight:700;}
+
+  .startbtn{
+    display:block; width:100%; margin-top:18px; padding:16px;
+    font-size:13px; color:#fff; text-align:center;
+    background:#3fa34d; border:4px solid #1f6e2b;
+    box-shadow: inset -4px -4px 0 #1f6e2b, inset 4px 4px 0 #6fe07f;
+    cursor:pointer;
+  }
+  .startbtn:active{box-shadow:none; transform:translateY(2px);}
+
+  /* ===== battle scene ===== */
+  #gameArea{display:none;}
+  .battle-bg{
+    background:linear-gradient(180deg,#3a2f6b 0%, #5b4a9e 40%, #3a6e1f 40%, #2e5818 100%);
+    border:4px solid #222; border-radius:6px; padding:18px; position:relative; overflow:hidden;
+    min-height:420px;
+  }
+  .stars{position:absolute; inset:0; background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),
+    radial-gradient(2px 2px at 120px 80px,#fff,transparent), radial-gradient(1px 1px at 60px 10px,#fff,transparent),
+    radial-gradient(1px 1px at 220px 50px,#fff,transparent), radial-gradient(2px 2px at 300px 20px,#fff,transparent);
+    opacity:.5; pointer-events:none;
+  }
+
+  .hud-row{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; position:relative; z-index:2;}
+  .hud-box{
+    background:#1b1b1b; border:3px solid #444; padding:8px 12px; font-size:10px; flex:1; min-width:140px;
+  }
+  .hpbar-wrap{background:#3a0000; border:2px solid #1b1b1b; height:14px; margin-top:6px; position:relative;}
+  .hpbar-fill{height:100%; background:#e0483e; transition:width .3s;}
+  .hpbar-fill.player{background:#3fa34d;}
+  #quitBtn2{
+    background:#7a7a7a; border:3px solid #4a4a4a; color:#fff; font-size:10px; padding:8px 12px; cursor:pointer;
+    font-family:'Press Start 2P',monospace;
+  }
+
+  .arena{position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-end; padding:10px 20px 30px; min-height:170px;}
+  .player-side, .monster-side{font-size:60px; text-align:center; position:relative;}
+  .monster-side{transition:transform .15s;}
+  .monster-side.hit{animation:hitshake .3s;}
+  .player-side.hit{animation:hitshake .3s;}
+  @keyframes hitshake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px) rotate(-4deg);}40%{transform:translateX(10px) rotate(4deg);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+  .label{font-size:9px; margin-top:4px; color:#fff;}
+  .dmg-float{
+    position:absolute; top:-10px; left:50%; transform:translateX(-50%);
+    font-size:14px; font-weight:900; color:#ffe34d; text-shadow:2px 2px 0 #000;
+    animation:floatUp .8s forwards; pointer-events:none;
+  }
+  @keyframes floatUp{0%{opacity:1; top:0;}100%{opacity:0; top:-50px;}}
+
+  .qbox{
+    background:#1b1b1b; border:4px solid #444; box-shadow: inset 0 0 0 3px #000;
+    padding:18px; position:relative; z-index:2; margin-top:6px;
+  }
+  .qmeaning{font-size:18px; font-weight:900; text-align:center; color:#ffe34d; margin-bottom:4px;}
+  .qsub{font-size:10px; text-align:center; color:#bcbcbc; margin-bottom:14px;}
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .opt{
+    background:#3a3a3a; border:3px solid #1b1b1b; color:#fff; padding:14px 10px; font-size:13px;
+    cursor:pointer; text-align:center; box-shadow: inset -3px -3px 0 #1b1b1b, inset 3px 3px 0 #5a5a5a;
+  }
+  .opt:hover{background:#4a4a4a;}
+  .opt.correct{background:#3fa34d; box-shadow:inset -3px -3px 0 #1f6e2b, inset 3px 3px 0 #6fe07f;}
+  .opt.wrong{background:#c24a3a; box-shadow:inset -3px -3px 0 #7a2618, inset 3px 3px 0 #ff8a7a;}
+
+  .typing-inputs{display:flex; gap:10px; flex-wrap:wrap; justify-content:center;}
+  .typing-inputs input{
+    flex:1; min-width:120px; padding:12px; font-size:14px; text-align:center;
+    background:#2c2c2c; border:3px solid #555; color:#fff;
+  }
+  .typing-inputs input.correct{border-color:#3fa34d; background:#1d3a22;}
+  .typing-inputs input.wrong{border-color:#c24a3a; background:#3a1d1a;}
+  .typing-labels{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px; font-size:9px; color:#999;}
+  .typing-labels span{flex:1; min-width:120px; text-align:center;}
+  .submitbtn{
+    margin:14px auto 0; display:block; padding:12px 26px; font-size:11px; color:#fff;
+    background:#3a6ea5; border:3px solid #1c3c5c; cursor:pointer;
+  }
+  .feedback{margin-top:12px; text-align:center; font-size:12px; min-height:18px; font-weight:700;}
+  .feedback.ok{color:#6fe07f;}
+  .feedback.no{color:#ff8a7a;}
+
+  .combo{
+    position:absolute; top:10px; right:14px; font-size:11px; color:#ffe34d; z-index:3;
+  }
+
+  #resultArea{display:none;}
+  .result-banner{
+    text-align:center; padding:20px;
+  }
+  .result-banner .big{font-size:28px; margin:14px 0; color:#ffe34d; text-shadow:3px 3px 0 #7a5c00;}
+  .loot{display:flex; justify-content:center; gap:14px; font-size:34px; margin:14px 0;}
+  .wronglist{
+    text-align:left; max-width:520px; margin:16px auto; background:#2c2c2c; border:2px solid #555; padding:14px 18px; font-size:12px;
+  }
+  .wronglist h3{margin-top:0; color:#ff8a7a; font-size:12px;}
+  .wronglist table{width:100%; border-collapse:collapse;}
+  .wronglist td{padding:5px 4px; border-bottom:1px solid #444;}
+
+  footer{text-align:center; font-size:10px; color:#eafce0; padding:20px; position:relative; z-index:2;}
+
+  @media (max-width:520px){
+    .answers{grid-template-columns:1fr;}
+    .player-side, .monster-side{font-size:42px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="cloud" style="width:90px;height:30px;top:40px;left:8%;"></div>
+<div class="cloud" style="width:60px;height:22px;top:80px;left:60%;"></div>
+<div class="cloud" style="width:70px;height:24px;top:30px;left:80%;"></div>
+
+<header>
+  <h1 class="pixel">⛏ 동사 몬스터 헌터</h1>
+  <p>COMPANION ENGLISH · 동사 3단변화로 몬스터를 처치하라!</p>
+</header>
+
+<div class="wrap">
+
+  <div class="panel" id="setupPanel">
+    <h2 class="pixel">📦 STAGE 선택 (Part)</h2>
+    <div class="chip-row" id="partChips"></div>
+
+    <h2 class="pixel">⚔️ 전투 모드 선택</h2>
+    <div class="mode-grid" id="modeChips">
+      <div class="mode-card active" data-mode="quiz">
+        <div class="icon">🏹</div><div class="name pixel">활쏘기 퀴즈</div>
+      </div>
+      <div class="mode-card" data-mode="typing">
+        <div class="icon">⚒️</div><div class="name pixel">제작대 타이핑</div>
+      </div>
+      <div class="mode-card" data-mode="timeattack">
+        <div class="icon">⏳</div><div class="name pixel">스피드런 전투</div>
+      </div>
+    </div>
+
+    <button class="startbtn pixel" id="startBtn">⚔️ 전투 시작!</button>
+  </div>
+
+  <div id="gameArea">
+    <div class="battle-bg">
+      <div class="stars"></div>
+      <div class="hud-row">
+        <div class="hud-box pixel">
+          🧑‍🌾 YOU &nbsp; HP
+          <div class="hpbar-wrap"><div class="hpbar-fill player" id="playerHpFill" style="width:100%;"></div></div>
+        </div>
+        <div class="hud-box pixel">
+          👹 MONSTER &nbsp; HP
+          <div class="hpbar-wrap"><div class="hpbar-fill" id="monsterHpFill" style="width:100%;"></div></div>
+        </div>
+        <button id="quitBtn2" class="pixel">⬅ 나가기</button>
+      </div>
+
+      <div class="arena">
+        <div class="player-side" id="playerSprite">🧑‍🌾<div class="label pixel">YOU Lv.<span id="lvLabel">1</span></div></div>
+        <div class="monster-side" id="monsterSprite">👹<div class="label pixel" id="monsterName">슬라임</div></div>
+      </div>
+
+      <div class="combo pixel" id="comboLabel"></div>
+
+      <div class="qbox">
+        <div id="quizContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultArea" class="panel">
+    <div class="result-banner">
+      <h2 class="pixel" id="resultTitle">🏆 전투 종료!</h2>
+      <div class="big pixel" id="finalScore">0 / 0</div>
+      <div class="loot" id="lootBox"></div>
+      <div id="finalMsg" style="font-size:13px; color:#444;"></div>
+      <div class="wronglist" id="wrongList" style="display:none;"></div>
+      <button class="startbtn pixel" id="retryBtn" style="max-width:320px; margin:18px auto 0;">🔁 다시 도전하기</button>
+      <button class="startbtn pixel" id="backBtn" style="max-width:320px; margin:10px auto 0; background:#3a6ea5; border-color:#1c3c5c; box-shadow: inset -4px -4px 0 #1c3c5c, inset 4px 4px 0 #6fa8e0;">🏠 마을로 돌아가기</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>COMPANION ENGLISH · Verb 3 Forms Monster Battle</footer>
+
+<script>
+// ===== 동사 데이터 =====
+const VERB_DATA = {
+  "Part 1": [
+    ["bleed","피를 흘리다","bled","bled"],["bring","가져오다","brought","brought"],
+    ["build","짓다","built","built"],["buy","사다","bought","bought"],
+    ["catch","잡다","caught","caught"],["feed","먹이를 주다","fed","fed"],
+    ["feel","느끼다","felt","felt"],["fight","싸우다","fought","fought"],
+    ["find","찾다","found","found"],["flee","도망치다","fled","fled"],
+    ["get","얻다","got","gotten"],["have","가지다","had","had"],
+    ["hang","걸다","hung","hung"],["hear","듣다","heard","heard"],
+    ["hold","잡다","held","held"],["keep","유지하다","kept","kept"],
+    ["kneel","무릎 꿇다","knelt","knelt"],["lay","놓다, 눕히다","laid","laid"],
+    ["lead","이끌다","led","led"],["learn","배우다","learned","learned"],
+    ["leave","떠나다","left","left"],["lose","잃다","lost","lost"],
+    ["lend","빌려주다","lent","lent"],["make","만들다","made","made"]
+  ],
+  "Part 2": [
+    ["mean","의미하다","meant","meant"],["meet","만나다","met","met"],
+    ["pay","지불하다","paid","paid"],["say","말하다","said","said"],
+    ["seek","찾다","sought","sought"],["sell","팔다","sold","sold"],
+    ["send","보내다","sent","sent"],["sleep","잠자다","slept","slept"],
+    ["smell","냄새 맡다","smelled","smelled"],["shine","빛나다","shone","shone"],
+    ["shoot","쏘다","shot","shot"],["sit","앉다","sat","sat"],
+    ["spend","소비하다","spent","spent"],["spill","엎지르다","spilled","spilled"],
+    ["stand","서 있다","stood","stood"],["sweep","청소하다","swept","swept"],
+    ["teach","가르치다","taught","taught"],["tell","말하다","told","told"],
+    ["think","생각하다","thought","thought"],["win","이기다","won","won"],
+    ["become","되다","became","become"],["come","오다","came","come"],
+    ["run","달리다","ran","run"],
+    ["bite","물다","bit","bitten"],["blow","불다","blew","blown"],
+    ["break","깨뜨리다","broke","broken"],["choose","고르다","chose","chosen"],
+    ["do","하다","did","done"],["draw","그리다","drew","drawn"],
+    ["drink","마시다","drank","drunk"],["drive","운전하다","drove","driven"]
+  ],
+  "Part 3": [
+    ["eat","먹다","ate","eaten"],["fall","떨어지다","fell","fallen"],
+    ["fly","날다","flew","flown"],["forget","잊다","forgot","forgotten"],
+    ["forgive","용서하다","forgave","forgiven"],["freeze","얼다","froze","frozen"],
+    ["give","주다","gave","given"],["go","가다","went","gone"],
+    ["grow","자라다","grew","grown"],["hide","숨다","hid","hidden"],
+    ["know","알다","knew","known"],["lie","눕다","lay","lain"],
+    ["ride","타다","rode","ridden"],["ring","울리다","rang","rung"],
+    ["rise","오르다","rose","risen"],["see","보다","saw","seen"],
+    ["shake","흔들다","shook","shaken"],["show","보여주다","showed","shown"],
+    ["sing","노래 부르다","sang","sung"]
+  ],
+  "Part 4": [
+    ["speak","말하다","spoke","spoken"],["steal","훔치다","stole","stolen"],
+    ["swell","부풀다","swelled","swollen"],["swim","수영하다","swam","swum"],
+    ["take","가지다","took","taken"],["throw","던지다","threw","thrown"],
+    ["wake","잠이 깨다","woke","woken"],["wear","입다","wore","worn"],
+    ["write","쓰다","wrote","written"],
+    ["cast","던지다","cast","cast"],["cost","비용이 들다","cost","cost"],
+    ["cut","베다","cut","cut"],["hit","치다, 때리다","hit","hit"],
+    ["hurt","다치다","hurt","hurt"],["let","하게 하다","let","let"],
+    ["put","놓다","put","put"],["set","놓다","set","set"],
+    ["shut","닫다","shut","shut"],["spread","퍼지다","spread","spread"],
+    ["read","읽다","read","read"],["upset","화나게 하다","upset","upset"],
+    ["beat","치다, 때리다","beat","beaten"]
+  ]
+};
+
+const MONSTERS = ["👹","🧟","🐺","🕷️","🐉","💀","👺","🦂","🧌","🐲"];
+const MONSTER_NAMES = ["슬라임","좀비","엔더맨","스파이더","크리퍼","스켈레톤","좀비피그맨","위더","엔더드래곤","거대 좀비"];
+
+function buildPartChips(){
+  const wrap = document.getElementById('partChips');
+  const allChip = document.createElement('div');
+  allChip.className = 'chip red active pixel';
+  allChip.textContent = '전체 ON/OFF';
+  allChip.onclick = ()=>{
+    const chips=[...wrap.querySelectorAll('.chip:not(.red)')];
+    const anyActive = chips.some(c=>c.classList.contains('active'));
+    chips.forEach(c=> anyActive ? c.classList.remove('active') : c.classList.add('active'));
+  };
+  wrap.appendChild(allChip);
+  Object.keys(VERB_DATA).forEach(p=>{
+    const c = document.createElement('div');
+    c.className = 'chip active pixel';
+    c.textContent = p+` (${VERB_DATA[p].length})`;
+    c.dataset.part = p;
+    c.onclick = ()=> c.classList.toggle('active');
+    wrap.appendChild(c);
+  });
+}
+buildPartChips();
+
+document.querySelectorAll('.mode-card').forEach(card=>{
+  card.onclick = ()=>{
+    document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+    card.classList.add('active');
+  };
+});
+
+function getSelectedVerbs(){
+  const selectedParts = [...document.querySelectorAll('#partChips .chip.active:not(.red)')].map(c=>c.dataset.part);
+  let verbs = [];
+  selectedParts.forEach(p=> verbs = verbs.concat(VERB_DATA[p]));
+  return verbs;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+let state = {};
+
+document.getElementById('startBtn').onclick = ()=>{
+  const verbs = getSelectedVerbs();
+  if(verbs.length < 4){ alert('Stage(Part)를 최소 하나 선택해주세요!'); return; }
+  const mode = document.querySelector('.mode-card.active').dataset.mode;
+  startGame(mode, verbs);
+};
+document.getElementById('quitBtn2').onclick = ()=> resetToSetup();
+document.getElementById('backBtn').onclick = ()=> resetToSetup();
+document.getElementById('retryBtn').onclick = ()=>{
+  document.getElementById('resultArea').style.display='none';
+  startGame(state.mode, state.allVerbs);
+};
+
+function resetToSetup(){
+  clearInterval(state.timerInterval);
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('resultArea').style.display='none';
+  document.getElementById('setupPanel').style.display='block';
+}
+
+function startGame(mode, verbs){
+  document.getElementById('setupPanel').style.display='none';
+  document.getElementById('resultArea').style.display='none';
+  document.getElementById('gameArea').style.display='block';
+
+  const monsterIdx = Math.floor(Math.random()*MONSTERS.length);
+  state = {
+    mode, allVerbs: verbs,
+    queue: shuffle(verbs),
+    idx:0, score:0, wrong:[],
+    timerInterval:null, timeLeft:0,
+    playerHp:100, monsterHp:100,
+    playerMaxHp:100, monsterMaxHp:100,
+    combo:0, maxCombo:0,
+    monsterEmoji: MONSTERS[monsterIdx], monsterName: MONSTER_NAMES[monsterIdx]
+  };
+  document.getElementById('monsterSprite').firstChild.textContent = state.monsterEmoji;
+  document.getElementById('monsterName').textContent = state.monsterName;
+  document.getElementById('lvLabel').textContent = 1;
+  updateHpBars();
+  document.getElementById('comboLabel').textContent = '';
+
+  if(mode==='typing') renderTyping();
+  else renderQuestion();
+}
+
+function updateHpBars(){
+  document.getElementById('playerHpFill').style.width = Math.max(0,state.playerHp)+'%';
+  document.getElementById('monsterHpFill').style.width = Math.max(0,state.monsterHp)+'%';
+}
+
+function floatDamage(targetEl, text){
+  const d = document.createElement('div');
+  d.className='dmg-float';
+  d.textContent = text;
+  targetEl.appendChild(d);
+  setTimeout(()=>d.remove(),800);
+}
+
+function spriteHit(el){
+  el.classList.add('hit');
+  setTimeout(()=>el.classList.remove('hit'),300);
+}
+
+function endGame(){
+  clearInterval(state.timerInterval);
+  document.getElementById('gameArea').style.display='none';
+  const res = document.getElementById('resultArea');
+  res.style.display='block';
+  const total = state.allVerbs.length;
+  document.getElementById('finalScore').textContent = `${state.score} / ${total}`;
+
+  const ratio = state.score/total;
+  const monsterDefeated = state.monsterHp<=0;
+  let title, msg, loot;
+  if(monsterDefeated || ratio===1){
+    title = `🏆 ${state.monsterName} 처치 성공!`;
+    msg = '완벽한 전투였어요! 모든 동사를 정복했습니다 🎉';
+    loot = '💎💎💎';
+  } else if(ratio>=0.8){
+    title = `⚔️ ${state.monsterName}에게 큰 타격!`;
+    msg = '훌륭해요! 조금만 더 연습하면 완승이에요 👏';
+    loot = '💎💎';
+  } else if(ratio>=0.5){
+    title = `🗡️ 전투 종료`;
+    msg = '좋아요! 틀린 단어를 복습하고 다시 도전해보세요 📖';
+    loot = '💎';
+  } else {
+    title = `💀 후퇴...`;
+    msg = '틀린 단어를 다시 한번 천천히 연습해봐요 💪';
+    loot = '🪨';
+  }
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('finalMsg').textContent = msg + (state.maxCombo>=3 ? ` (최고 콤보 x${state.maxCombo}!)` : '');
+  document.getElementById('lootBox').textContent = loot;
+
+  const wl = document.getElementById('wrongList');
+  if(state.wrong.length){
+    wl.style.display='block';
+    let rows = state.wrong.map(w=>`<tr><td>${w[1]}</td><td><b>${w[0]}</b></td><td>${w[2]}</td><td>${w[3]}</td></tr>`).join('');
+    wl.innerHTML = `<h3>📝 오답노트 (${state.wrong.length}개)</h3>
+      <table><tr><td><b>뜻</b></td><td><b>원형</b></td><td><b>과거형</b></td><td><b>과거분사</b></td></tr>${rows}</table>`;
+  } else {
+    wl.style.display='none';
+  }
+}
+
+function checkBattleEnd(){
+  if(state.monsterHp<=0 || state.playerHp<=0 || state.idx>=state.queue.length){
+    setTimeout(endGame, 700);
+    return true;
+  }
+  return false;
+}
+
+// ===== QUIZ / TIMEATTACK =====
+function renderQuestion(){
+  if(checkBattleEnd()) return;
+  const v = state.queue[state.idx];
+  const [base, mean, past, pp] = v;
+  const field = ['base','past','pp'][Math.floor(Math.random()*3)];
+  const fieldLabel = {base:'동사원형', past:'과거형', pp:'과거분사형'}[field];
+  const correctAns = {base, past, pp}[field];
+
+  let pool = state.allVerbs.filter(x=>x!==v).map(x=> ({base:x[0],past:x[2],pp:x[3]}[field]));
+  pool = [...new Set(pool)].filter(p=>p!==correctAns);
+  const distractors = shuffle(pool).slice(0,3);
+  const options = shuffle([correctAns, ...distractors]);
+
+  const container = document.getElementById('quizContainer');
+  container.innerHTML = `
+    <div class="qmeaning">"${mean}"</div>
+    <div class="qsub">🏹 ${state.monsterName}을(를) 공격하려면 <b>${fieldLabel}</b>을 맞춰라!</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+  `;
+  const answersEl = document.getElementById('answers');
+  options.forEach(opt=>{
+    const btn = document.createElement('div');
+    btn.className='opt';
+    btn.textContent = opt;
+    btn.onclick = ()=> handleAnswer(opt, correctAns, v, btn, answersEl);
+    answersEl.appendChild(btn);
+  });
+
+  if(state.mode==='timeattack'){
+    clearInterval(state.timerInterval);
+    state.timeLeft = 7;
+    updateTimerLabel();
+    state.timerInterval = setInterval(()=>{
+      state.timeLeft--;
+      updateTimerLabel();
+      if(state.timeLeft<=0){
+        clearInterval(state.timerInterval);
+        handleAnswer(null, correctAns, v, null, answersEl);
+      }
+    },1000);
+  }
+}
+function updateTimerLabel(){
+  let el = document.getElementById('timerInline');
+  if(!el){
+    el = document.createElement('div');
+    el.id='timerInline';
+    el.style.textAlign='center';
+    el.style.fontSize='11px';
+    el.style.color='#ff8a7a';
+    el.style.marginTop='6px';
+    document.getElementById('quizContainer').appendChild(el);
+  }
+  el.textContent = `⏳ ${state.timeLeft}초`;
+}
+
+function handleAnswer(chosen, correct, v, btnEl, answersEl){
+  clearInterval(state.timerInterval);
+  [...answersEl.children].forEach(o=>{
+    o.onclick = null;
+    if(o.textContent === correct) o.classList.add('correct');
+    else if(o === btnEl) o.classList.add('wrong');
+  });
+  const fb = document.getElementById('feedback');
+  const playerEl = document.getElementById('playerSprite');
+  const monsterEl = document.getElementById('monsterSprite');
+
+  if(chosen === correct){
+    state.score++;
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    const dmg = 12 + Math.min(state.combo,5)*3;
+    state.monsterHp -= dmg;
+    spriteHit(monsterEl);
+    floatDamage(monsterEl, `-${dmg}`);
+    fb.textContent = '✅ 명중! 몬스터에게 데미지!';
+    fb.className = 'feedback ok';
+    document.getElementById('comboLabel').textContent = state.combo>=2 ? `🔥 COMBO x${state.combo}` : '';
+  } else {
+    state.combo = 0;
+    state.wrong.push(v);
+    const dmg = 15;
+    state.playerHp -= dmg;
+    spriteHit(playerEl);
+    floatDamage(playerEl, `-${dmg}`);
+    fb.textContent = chosen ? `❌ 빗나감! 정답: "${correct}"` : `⏰ 시간 초과! 정답: "${correct}"`;
+    fb.className = 'feedback no';
+    document.getElementById('comboLabel').textContent = '';
+  }
+  updateHpBars();
+  state.idx++;
+  setTimeout(()=>{ if(!checkBattleEnd()) renderQuestion(); }, 1000);
+}
+
+// ===== TYPING MODE (제작대) =====
+function renderTyping(){
+  if(checkBattleEnd()) return;
+  const v = state.queue[state.idx];
+  const [base, mean, past, pp] = v;
+  const container = document.getElementById('quizContainer');
+  container.innerHTML = `
+    <div class="qmeaning">"${mean}"</div>
+    <div class="qsub">⚒️ 마법 무기를 제작하려면 3단변화를 입력하라!</div>
+    <div class="typing-inputs">
+      <input type="text" id="inBase" autocomplete="off" placeholder="동사원형">
+      <input type="text" id="inPast" autocomplete="off" placeholder="과거형">
+      <input type="text" id="inPp" autocomplete="off" placeholder="과거분사형">
+    </div>
+    <div class="typing-labels"><span>원형</span><span>과거형</span><span>과거분사형</span></div>
+    <button class="submitbtn pixel" id="submitTyping">⚔️ 공격!</button>
+    <div class="feedback" id="feedback"></div>
+  `;
+  const inBase=document.getElementById('inBase'), inPast=document.getElementById('inPast'), inPp=document.getElementById('inPp');
+  inBase.focus();
+  function submit(){
+    const b=inBase.value.trim().toLowerCase(), p=inPast.value.trim().toLowerCase(), pp2=inPp.value.trim().toLowerCase();
+    const okB = b===base.toLowerCase();
+    const okP = past.split('/').map(s=>s.trim().toLowerCase()).includes(p);
+    const okPP = pp.split('/').map(s=>s.trim().toLowerCase()).includes(pp2);
+    inBase.classList.add(okB?'correct':'wrong');
+    inPast.classList.add(okP?'correct':'wrong');
+    inPp.classList.add(okPP?'correct':'wrong');
+    [inBase,inPast,inPp].forEach(i=>i.disabled=true);
+    document.getElementById('submitTyping').disabled = true;
+    const fb=document.getElementById('feedback');
+    const playerEl = document.getElementById('playerSprite');
+    const monsterEl = document.getElementById('monsterSprite');
+    if(okB&&okP&&okPP){
+      state.score++; state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo);
+      const dmg = 18 + Math.min(state.combo,5)*3;
+      state.monsterHp -= dmg;
+      spriteHit(monsterEl); floatDamage(monsterEl, `-${dmg}`);
+      fb.textContent='✅ 완벽한 제작! 강력한 일격!'; fb.className='feedback ok';
+      document.getElementById('comboLabel').textContent = state.combo>=2 ? `🔥 COMBO x${state.combo}` : '';
+    } else {
+      state.combo=0; state.wrong.push(v);
+      const dmg=15; state.playerHp -= dmg;
+      spriteHit(playerEl); floatDamage(playerEl, `-${dmg}`);
+      fb.textContent = `❌ 제작 실패! 정답: ${base} - ${past} - ${pp}`; fb.className='feedback no';
+      document.getElementById('comboLabel').textContent = '';
+    }
+    updateHpBars();
+    state.idx++;
+    setTimeout(()=>{ if(!checkBattleEnd()) renderTyping(); }, 1300);
+  }
+  document.getElementById('submitTyping').onclick = submit;
+  [inBase,inPast,inPp].forEach(i=> i.onkeydown=(e)=>{ if(e.key==='Enter') submit(); });
+}
+</script>
+</body>
+</html>
